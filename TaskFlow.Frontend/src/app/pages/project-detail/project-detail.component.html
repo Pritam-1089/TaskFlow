@@ -1,0 +1,101 @@
+@if (project) {
+  <div class="project-header">
+    <div>
+      <h1>{{ project.name }}</h1>
+      <p class="desc">{{ project.description }}</p>
+    </div>
+    <button class="btn-primary" (click)="showTaskForm = !showTaskForm">+ New Task</button>
+  </div>
+
+  @if (showTaskForm) {
+    <div class="form-card">
+      <h3>Create Task</h3>
+      <form (ngSubmit)="onCreateTask()">
+        <input [(ngModel)]="taskTitle" name="title" placeholder="Task title" required />
+        <textarea [(ngModel)]="taskDesc" name="desc" placeholder="Description (optional)" rows="2"></textarea>
+        <div class="form-row">
+          <select [(ngModel)]="taskPriority" name="priority">
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+          <select [(ngModel)]="taskAssignee" name="assignee">
+            <option [ngValue]="undefined">Unassigned</option>
+            @for (m of project.members; track m.id) {
+              <option [ngValue]="m.userId">{{ m.fullName }}</option>
+            }
+          </select>
+          <input type="date" [(ngModel)]="taskDueDate" name="dueDate" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="!taskTitle">Create</button>
+          <button type="button" class="btn-secondary" (click)="showTaskForm = false">Cancel</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="kanban-board">
+    @for (col of columns; track col.status) {
+      <div class="kanban-column">
+        <div class="column-header">
+          <span class="column-dot" [class]="'dot-' + col.status.toLowerCase()"></span>
+          <span class="column-title">{{ col.label }}</span>
+          <span class="column-count">{{ getTasksByStatus(col.status).length }}</span>
+        </div>
+        <div class="column-body" (dragover)="onDragOver($event)" (drop)="onDrop($event, col.status)">
+          @for (task of getTasksByStatus(col.status); track task.id) {
+            <div class="task-card" draggable="true" (dragstart)="onDragStart($event, task)"
+                 [class.selected]="selectedTask?.id === task.id" (click)="selectTask(task)">
+              <div class="task-title">{{ task.title }}</div>
+              <div class="task-meta">
+                <span class="priority-badge" [class]="'p-' + task.priority.toLowerCase()">{{ task.priority }}</span>
+                @if (task.assignedTo) {
+                  <span class="assignee">{{ task.assignedTo }}</span>
+                }
+              </div>
+              @if (task.dueDate) {
+                <div class="due-date" [class.overdue]="isOverdue(task)">Due: {{ task.dueDate | date:'mediumDate' }}</div>
+              }
+            </div>
+          } @empty {
+            <div class="empty-col">No tasks</div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (selectedTask) {
+    <div class="sidebar-overlay" (click)="selectedTask = null"></div>
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h3>{{ selectedTask.title }}</h3>
+        <button class="close-btn" (click)="selectedTask = null">&times;</button>
+      </div>
+      <p class="sidebar-desc">{{ selectedTask.description || 'No description' }}</p>
+      <div class="sidebar-meta">
+        <div><strong>Status:</strong> {{ selectedTask.status }}</div>
+        <div><strong>Priority:</strong> {{ selectedTask.priority }}</div>
+        <div><strong>Assigned:</strong> {{ selectedTask.assignedTo || 'Unassigned' }}</div>
+      </div>
+      <button class="btn-danger" (click)="onDeleteTask(selectedTask)">Delete Task</button>
+    </div>
+  }
+
+  <div class="members-section">
+    <h3>Team Members ({{ project.members.length }})</h3>
+    <div class="members-list">
+      @for (m of project.members; track m.id) {
+        <div class="member-chip">
+          <span class="avatar">{{ m.fullName.charAt(0) }}</span>
+          <span>{{ m.fullName }}</span>
+          <span class="role-badge">{{ m.role }}</span>
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <p>Loading project...</p>
+}

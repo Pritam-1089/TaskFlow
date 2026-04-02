@@ -13,6 +13,8 @@ public class ProjectRepository : Repository<Project>, IProjectRepository
         await _context.Projects
             .Where(p => p.Members.Any(m => m.UserId == userId))
             .Include(p => p.CreatedBy)
+            .Include(p => p.Members)
+            .Include(p => p.Tasks)
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
 
@@ -25,6 +27,8 @@ public class ProjectRepository : Repository<Project>, IProjectRepository
     public async Task<Project?> GetProjectWithTasksAsync(int projectId) =>
         await _dbSet
             .Include(p => p.Tasks).ThenInclude(t => t.AssignedTo)
+            .Include(p => p.Tasks).ThenInclude(t => t.Comments)
             .Include(p => p.Members).ThenInclude(m => m.User)
+            .Include(p => p.CreatedBy)
             .FirstOrDefaultAsync(p => p.Id == projectId);
 }
